@@ -45,7 +45,15 @@ class AnalysisOutcome:
 
 
 def get_api_key():
-    return os.getenv("GEMINI_API_KEY")
+    key = os.getenv("GEMINI_API_KEY")
+    if key:
+        return key
+    try:
+        import streamlit as st
+
+        return st.secrets.get("GEMINI_API_KEY")
+    except Exception:
+        return None
 
 
 def api_key_configured():

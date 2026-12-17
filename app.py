@@ -39,6 +39,7 @@ from modules.ui import (
 )
 from rag.knowledge_base import (
     ask_knowledge_base,
+    ensure_knowledge_base_initialized,
     get_knowledge_base_stats,
     ingest_documents,
 )
@@ -1287,6 +1288,20 @@ def main():
     except HistoryError as error:
         db_error = str(error)
 
+    if not st.session_state.get("kb_bootstrap_attempted"):
+        st.session_state["kb_bootstrap_attempted"] = True
+        try:
+            with st.spinner("Initializing CyberShield AI knowledge base..."):
+                st.session_state["kb_init_status"] = ensure_knowledge_base_initialized()
+        except Exception as error:
+            st.session_state["kb_init_status"] = {
+                "initialized": False,
+                "ingested": False,
+                "chunk_count": None,
+                "message": None,
+                "error": str(error),
+            }
+
     try:
         kb_count = get_knowledge_base_stats()["chunk_count"]
     except Exception:
@@ -1294,6 +1309,12 @@ def main():
 
     st.session_state.setdefault("nav_page", "Dashboard")
     page = _render_sidebar(db_error, kb_count)
+
+    kb_init = st.session_state.get("kb_init_status") or {}
+    if kb_count == 0 and kb_init.get("error"):
+        st.sidebar.warning(f"Knowledge Base auto-index skipped: {kb_init['error']}")
+    elif kb_count == 0 and kb_init.get("message"):
+        st.sidebar.info(kb_init["message"])
 
     if page == "Dashboard":
         _render_dashboard(db_error)

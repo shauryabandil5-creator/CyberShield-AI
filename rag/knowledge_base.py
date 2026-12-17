@@ -1,4 +1,5 @@
 import hashlib
+import threading
 import time
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from pypdf import PdfReader
 from modules.gemini_client import (
     EMBEDDING_MODEL_ID,
     AnalysisOutcome,
+    api_key_configured,
     call_with_fallback,
     call_with_retry,
     friendly_error,
@@ -27,6 +29,8 @@ collection = chroma_client.get_or_create_collection(
     name="cybershield_knowledge",
     metadata={"hnsw:space": "cosine"},
 )
+
+_ingest_lock = threading.Lock()
 
 
 def get_knowledge_base_stats():
@@ -48,7 +52,7 @@ def extract_documents():
     if not DOCUMENT_DIR.exists():
         return documents
 
-    for file in DOCUMENT_DIR.iterdir():
+    for file in sorted(DOCUMENT_DIR.iterdir()):
         if file.suffix.lower() == ".txt":
             text = file.read_text(encoding="utf-8", errors="ignore")
             documents.append((file.name, text))
@@ -139,6 +143,62 @@ def ingest_documents():
             total_chunks += len(batch)
 
     return f"Successfully indexed {total_chunks} document chunks."
+
+
+def ensure_knowledge_base_initialized():
+    """Auto-ingest security documents once when the ChromaDB store is empty.
+
+    Uses a thread lock and checks collection.count() before calling the Gemini
+    embedding API so existing deployments and Streamlit reruns do not re-ingest.
+    """
+    with _ingest_lock:
+        current_count = collection.count()
+        if current_count > 0:
+            return {
+                "initialized": True,
+                "ingested": False,
+                "chunk_count": current_count,
+                "message": None,
+                "error": None,
+            }
+
+        documents = extract_documents()
+        if not documents:
+            return {
+                "initialized": False,
+                "ingested": False,
+                "chunk_count": 0,
+                "message": "No supported documents (.txt or .pdf) found in data/security_documents/.",
+                "error": None,
+            }
+
+        if not api_key_configured():
+            return {
+                "initialized": False,
+                "ingested": False,
+                "chunk_count": 0,
+                "message": None,
+                "error": "Gemini API key not found. Set GEMINI_API_KEY in .env or Streamlit Secrets.",
+            }
+
+        try:
+            message = ingest_documents()
+            updated_count = collection.count()
+            return {
+                "initialized": updated_count > 0,
+                "ingested": True,
+                "chunk_count": updated_count,
+                "message": message,
+                "error": None,
+            }
+        except Exception as error:
+            return {
+                "initialized": False,
+                "ingested": False,
+                "chunk_count": collection.count(),
+                "message": None,
+                "error": friendly_error(error),
+            }
 
 
 def retrieve_context(question, limit=3):
