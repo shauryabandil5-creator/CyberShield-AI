@@ -1,0 +1,65 @@
+CYBERSECURITY FUNDAMENTALS
+
+1. PHISHING
+
+Phishing is a social engineering technique in which
+attackers deceive users into revealing sensitive
+information.
+
+Common indicators:
+- Urgent messages
+- Suspicious links
+- Requests for passwords
+- Unexpected attachments
+- Impersonation of trusted organizations
+
+2. BRUTE FORCE ATTACKS
+
+A brute force attack involves repeated attempts
+to guess passwords or authentication credentials.
+
+Common indicators:
+- Multiple failed login attempts
+- Repeated authentication requests
+- Unusual login patterns
+- Attempts against multiple accounts
+
+Defensive measures:
+- Multi-factor authentication
+- Account lockout policies
+- Strong passwords
+- Login monitoring
+
+3. PASSWORD SECURITY
+
+Strong passwords should be unique and difficult
+to guess.
+
+Recommended practices:
+- Use long passwords.
+- Avoid password reuse.
+- Enable MFA.
+- Use a trusted password manager.
+
+4. NETWORK SECURITY
+
+Network security protects systems and data against
+unauthorized access.
+
+Important practices:
+- Use firewalls.
+- Keep software updated.
+- Monitor network activity.
+- Use secure communication protocols.
+
+5. INCIDENT RESPONSE
+
+Incident response involves identifying,
+investigating and responding to security events.
+
+General stages:
+- Identification
+- Containment
+- Eradication
+- Recovery
+- Lessons learned
